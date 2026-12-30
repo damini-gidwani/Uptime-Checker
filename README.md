@@ -20,6 +20,8 @@ A simple Python-based tool that checks the availability of multiple websites and
 
 ```text
 Uptime-Checker/
+├── screenshots/
+│   └── output.png
 ├── check.py
 ├── sites.txt
 ├── requirements.txt
@@ -92,3 +94,8 @@ The script displays a formatted report containing:
 - Python
 - Requests Library
 - Git and GitHub
+
+
+## Output Screenshot
+
+![Uptime Checker Output](screenshots/output.png)
