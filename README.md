@@ -96,6 +96,16 @@ The script displays a formatted report containing:
 - Git and GitHub
 
 
+## JSON Output
+
+The script also supports JSON output using the `--json` argument.
+
+Run:
+
+```bash
+python check.py --json
+```
+
 ## Output Screenshot
 
 ![Uptime Checker Output](screenshots/output.png)

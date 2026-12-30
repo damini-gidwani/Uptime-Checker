@@ -1,14 +1,31 @@
 import requests
 import time
 import sys
+import argparse
+import json
+
+
+# Command-line arguments
+parser = argparse.ArgumentParser(
+    description="Check the availability of websites."
+)
+
+parser.add_argument(
+    "--json",
+    action="store_true",
+    help="Display results in JSON format"
+)
+
+args = parser.parse_args()
+
 
 # Read websites from sites.txt
 try:
-    with open("sites.txt", "r") as file:
+    with open("sites.txt", "r", encoding="utf-8") as file:
         sites = file.readlines()
 
 except FileNotFoundError:
-    print("Error: sites.txt file not found!")
+    print("Error: sites.txt file not found!", file=sys.stderr)
     sys.exit(1)
 
 
@@ -18,7 +35,7 @@ sites = [site.strip() for site in sites if site.strip()]
 
 # Check if sites.txt is empty
 if not sites:
-    print("Error: No websites found in sites.txt!")
+    print("Error: No websites found in sites.txt!", file=sys.stderr)
     sys.exit(1)
 
 
@@ -28,6 +45,7 @@ results = []
 
 # Check each website
 for url in sites:
+
     try:
         # Start measuring response time
         start_time = time.perf_counter()
@@ -46,57 +64,111 @@ for url in sites:
             status = "DOWN"
 
         # Store website details
-        results.append([
-            url,
-            status,
-            response.status_code,
-            f"{response_time:.2f} ms"
-        ])
+        results.append({
+            "website": url,
+            "status": status,
+            "code": response.status_code,
+            "response_time_ms": round(response_time, 2)
+        })
 
     except requests.exceptions.Timeout:
-        results.append([url, "DOWN", "N/A", "N/A"])
-        print(f"Warning: {url} timed out!")
+        results.append({
+            "website": url,
+            "status": "DOWN",
+            "code": None,
+            "response_time_ms": None,
+            "error": "Request timed out"
+        })
 
     except requests.exceptions.ConnectionError:
-        results.append([url, "DOWN", "N/A", "N/A"])
-        print(f"Warning: Could not connect to {url}")
+        results.append({
+            "website": url,
+            "status": "DOWN",
+            "code": None,
+            "response_time_ms": None,
+            "error": "Connection failed"
+        })
 
     except requests.exceptions.RequestException as error:
-        results.append([url, "DOWN", "N/A", "N/A"])
-        print(f"Warning: Request failed for {url}: {error}")
+        results.append({
+            "website": url,
+            "status": "DOWN",
+            "code": None,
+            "response_time_ms": None,
+            "error": str(error)
+        })
 
 
-# Display results in a formatted table
-print("\n" + "-" * 80)
+# Calculate summary
+total_sites = len(results)
 
-print(
-    f"{'WEBSITE':<35} "
-    f"{'STATUS':<10} "
-    f"{'CODE':<10} "
-    f"{'RESPONSE TIME':<15}"
+up_sites = sum(
+    1 for result in results if result["status"] == "UP"
 )
 
-print("-" * 80)
+down_sites = sum(
+    1 for result in results if result["status"] == "DOWN"
+)
 
-for result in results:
+
+# Display JSON output
+if args.json:
+
+    output = {
+        "results": results,
+        "summary": {
+            "total": total_sites,
+            "up": up_sites,
+            "down": down_sites
+        }
+    }
+
+    print(json.dumps(output, indent=4))
+
+
+# Display table output
+else:
+
+    print("\n" + "-" * 80)
+
     print(
-        f"{result[0]:<35} "
-        f"{result[1]:<10} "
-        f"{result[2]:<10} "
-        f"{result[3]:<15}"
+        f"{'WEBSITE':<35} "
+        f"{'STATUS':<10} "
+        f"{'CODE':<10} "
+        f"{'RESPONSE TIME':<15}"
     )
 
-print("-" * 80)
+    print("-" * 80)
 
+    for result in results:
 
-# Display summary
-total_sites = len(results)
-up_sites = sum(1 for result in results if result[1] == "UP")
-down_sites = sum(1 for result in results if result[1] == "DOWN")
+        response_time = (
+            f"{result['response_time_ms']:.2f} ms"
+            if result["response_time_ms"] is not None
+            else "N/A"
+        )
 
-print(f"Total websites checked : {total_sites}")
-print(f"Websites UP            : {up_sites}")
-print(f"Websites DOWN          : {down_sites}")
+        code = (
+            result["code"]
+            if result["code"] is not None
+            else "N/A"
+        )
+
+        print(
+            f"{result['website']:<35} "
+            f"{result['status']:<10} "
+            f"{code!s:<10} "
+            f"{response_time:<15}"
+        )
+
+        if "error" in result:
+            print(f"Warning: {result['website']}: {result['error']}")
+
+    print("-" * 80)
+
+    print(f"Total websites checked : {total_sites}")
+    print(f"Websites UP            : {up_sites}")
+    print(f"Websites DOWN          : {down_sites}")
 
 
 # Return exit code
