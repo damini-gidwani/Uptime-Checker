@@ -3,6 +3,18 @@ import time
 import sys
 import argparse
 import json
+import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
+# Environment variables with default values
+TIMEOUT = int(os.getenv("TIMEOUT", "5"))
+SITES_FILE = os.getenv("SITES_FILE", "sites.txt")
+HISTORY_FILE = os.getenv("HISTORY_FILE", "results/history.json")
 
 
 # Command-line arguments
@@ -19,13 +31,13 @@ parser.add_argument(
 args = parser.parse_args()
 
 
-# Read websites from sites.txt
+# Read websites from the configured file
 try:
-    with open("sites.txt", "r", encoding="utf-8") as file:
+    with open(SITES_FILE, "r", encoding="utf-8") as file:
         sites = file.readlines()
 
 except FileNotFoundError:
-    print("Error: sites.txt file not found!", file=sys.stderr)
+    print(f"Error: {SITES_FILE} file not found!", file=sys.stderr)
     sys.exit(1)
 
 
@@ -33,14 +45,44 @@ except FileNotFoundError:
 sites = [site.strip() for site in sites if site.strip()]
 
 
-# Check if sites.txt is empty
+# Check if sites file is empty
 if not sites:
-    print("Error: No websites found in sites.txt!", file=sys.stderr)
+    print(f"Error: No websites found in {SITES_FILE}!", file=sys.stderr)
     sys.exit(1)
 
 
 # Store results
 results = []
+
+
+# Save results to history file
+def save_history(results):
+
+    # Read existing history
+    try:
+        with open(HISTORY_FILE, "r", encoding="utf-8") as file:
+            history = json.load(file)
+
+            if not isinstance(history, list):
+                history = []
+
+    except (FileNotFoundError, json.JSONDecodeError):
+        history = []
+
+    # Add timestamp to each result
+    timestamp = datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(timespec="seconds")
+
+    for result in results:
+        entry = {
+            "timestamp": timestamp,
+            **result
+        }
+
+        history.append(entry)
+
+    # Save updated history
+    with open(HISTORY_FILE, "w", encoding="utf-8") as file:
+        json.dump(history, file, indent=4)
 
 
 # Check each website
@@ -50,7 +92,7 @@ for url in sites:
         # Start measuring response time
         start_time = time.perf_counter()
 
-        response = requests.get(url, timeout=5)
+        response = requests.get(url, timeout=TIMEOUT)
 
         # Stop measuring response time
         end_time = time.perf_counter()
@@ -169,6 +211,10 @@ else:
     print(f"Total websites checked : {total_sites}")
     print(f"Websites UP            : {up_sites}")
     print(f"Websites DOWN          : {down_sites}")
+
+
+# Save results to history file
+save_history(results)
 
 
 # Return exit code
