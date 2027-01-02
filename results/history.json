@@ -41,5 +41,48 @@
         "code": null,
         "response_time_ms": null,
         "error": "Connection failed"
+    },
+    {
+        "timestamp": "2027-01-02T14:30:31+05:30",
+        "website": "https://google.com",
+        "status": "UP",
+        "code": 200,
+        "response_time_ms": 221.86
+    },
+    {
+        "timestamp": "2027-01-02T14:30:31+05:30",
+        "website": "https://github.com",
+        "status": "UP",
+        "code": 200,
+        "response_time_ms": 244.31
+    },
+    {
+        "timestamp": "2027-01-02T14:30:31+05:30",
+        "website": "https://www.python.org",
+        "status": "UP",
+        "code": 200,
+        "response_time_ms": 72.11
+    },
+    {
+        "timestamp": "2027-01-02T14:30:31+05:30",
+        "website": "https://example.com",
+        "status": "UP",
+        "code": 200,
+        "response_time_ms": 75.95
+    },
+    {
+        "timestamp": "2027-01-02T14:30:31+05:30",
+        "website": "https://httpbin.org/status/404",
+        "status": "DOWN",
+        "code": 404,
+        "response_time_ms": 184.06
+    },
+    {
+        "timestamp": "2027-01-02T14:30:31+05:30",
+        "website": "https://invalid.test",
+        "status": "DOWN",
+        "code": null,
+        "response_time_ms": null,
+        "error": "Connection failed"
     }
 ]
