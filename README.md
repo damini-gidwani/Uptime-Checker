@@ -1,6 +1,10 @@
 # Website Uptime Checker
 
-A Python-based tool that checks the availability of multiple websites and reports their HTTP status codes and response times. The application can run locally or inside a Docker container and maintains a persistent history of website checks in a JSON file.
+![Tests](https://github.com/damini-gidwani/Uptime-Checker/actions/workflows/test.yml/badge.svg)
+
+![Website Monitor](https://github.com/damini-gidwani/Uptime-Checker/actions/workflows/monitor.yml/badge.svg)
+
+A Python-based tool that checks the availability of multiple websites and reports their HTTP status codes and response times. The application can run locally, inside a Docker container, or through GitHub Actions for automated monitoring. It maintains a persistent history of website checks in a JSON file.
 
 ## Features
 
@@ -19,6 +23,12 @@ A Python-based tool that checks the availability of multiple websites and report
 - Supports Docker containerization.
 - Uses Docker volumes to persist result history outside the container.
 - Allows configuration changes without rebuilding the Docker image.
+- Includes automated tests using pytest.
+- Uses Ruff for Python linting.
+- Runs automated CI checks through GitHub Actions on pushes and pull requests targeting `main`.
+- Automatically monitors websites every 30 minutes using GitHub Actions.
+- Supports manually triggering website monitoring through GitHub Actions.
+- Automatically commits updated monitoring history to the repository.
 - Returns appropriate exit codes:
   - `0` – All websites are UP.
   - `1` – One or more websites are DOWN, or an input error occurs.
@@ -27,10 +37,16 @@ A Python-based tool that checks the availability of multiple websites and report
 
 ```text
 Uptime-Checker/
+├── .github/
+│   └── workflows/
+│       ├── test.yml
+│       └── monitor.yml
 ├── results/
 │   └── history.json
 ├── screenshots/
 │   └── output.png
+├── tests/
+│   └── test_check.py
 ├── .dockerignore
 ├── .env
 ├── .gitignore
@@ -47,7 +63,7 @@ Uptime-Checker/
 
 - Python 3
 - pip
-- Docker Desktop
+- Docker Desktop (for Docker usage)
 - Internet connection
 
 ## Installation
@@ -122,6 +138,71 @@ Run:
 ```bash
 python check.py --json
 ```
+
+## Automated Testing
+
+The project uses pytest to test important application functionality.
+
+Run tests locally:
+
+```bash
+python -m pytest -v
+```
+
+Tests cover:
+
+- Invalid URL handling.
+- Loading website URLs while skipping blank lines.
+- Handling empty website list files.
+- Appending results to JSON history.
+
+## Code Quality with Ruff
+
+Ruff is used to check Python code for linting issues.
+
+Run:
+
+```bash
+ruff check .
+```
+
+## GitHub Actions
+
+The project uses two GitHub Actions workflows.
+
+### 1. Continuous Integration (CI)
+
+Workflow file: `.github/workflows/test.yml`
+
+The CI workflow automatically runs when code is pushed to the `main` branch or when a pull request targets `main`.
+
+It performs the following steps:
+
+1. Checks out the repository.
+2. Sets up Python.
+3. Installs project dependencies, pytest, and Ruff.
+4. Runs Ruff linting.
+5. Executes pytest tests.
+
+This helps detect code quality issues and test failures automatically.
+
+### 2. Scheduled Website Monitoring
+
+Workflow file: `.github/workflows/monitor.yml`
+
+The monitoring workflow automatically runs every 30 minutes using a GitHub Actions cron schedule.
+
+It also supports manual execution through the `workflow_dispatch` trigger.
+
+During each execution, it:
+
+1. Checks out the repository.
+2. Sets up Python and installs dependencies.
+3. Executes the website uptime checker.
+4. Saves the monitoring results to `results/history.json`.
+5. Commits and pushes updated history to the repository when changes are detected.
+
+The workflow is configured to continue to the history-saving step even when the checker reports a website as DOWN.
 
 ## Docker Usage
 
@@ -203,7 +284,7 @@ Example:
 }
 ```
 
-The history file is stored on the host using a Docker volume, so previous results remain available across multiple container runs.
+The history file is stored on the host using a Docker volume during local Docker execution. GitHub Actions also commits updated history to the repository after monitoring runs.
 
 Missing or corrupted history files are handled gracefully.
 
@@ -219,7 +300,10 @@ Missing or corrupted history files are handled gracefully.
 - Python
 - Requests Library
 - Python-dotenv
+- pytest
+- Ruff
 - Docker
+- GitHub Actions
 - JSON
 - Git and GitHub
 
